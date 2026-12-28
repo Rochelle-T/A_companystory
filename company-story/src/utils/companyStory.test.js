@@ -6,6 +6,7 @@ import { cleanFilings } from "./cleanData.js";
 import { prepareFinancials } from "./financials.js";
 import { generateStory } from "./generateStory.js";
 import { validateCompanyData } from "./validateCompanyData.js";
+import { normalizeCompanyData } from "./normalizeCompanyData.js";
 
 const sample = JSON.parse(
   readFileSync(new URL("../../public/filings.json", import.meta.url), "utf8")
@@ -43,6 +44,38 @@ test("sample filing cleanup and insights preserve the verified story", () => {
 
 test("empty filing lists are valid and can render their empty states", () => {
   assert.equal(validateCompanyData({ company: "Example Co", filings: [] }), true);
+});
+
+test("alternate JSON field names and numeric strings are normalized", () => {
+  const normalized = normalizeCompanyData({
+    companyName: "Alias Company",
+    records: [{
+      filingId: "C1",
+      formType: "Accounts",
+      filingDate: "2025-10-30",
+      financialYear: "2024-25",
+      revenueINR: "1,24,000",
+      profitINR: "-10,000"
+    }]
+  });
+
+  assert.equal(normalized.company, "Alias Company");
+  assert.equal(normalized.filings[0].id, "C1");
+  assert.equal(normalized.filings[0].form, "Accounts");
+  assert.equal(normalized.filings[0].revenue, 124000);
+  assert.equal(normalized.filings[0].profit, -10000);
+  assert.equal(normalized.filings[0].unit, "rupees");
+  assert.equal(validateCompanyData(normalized), true);
+});
+
+test("an array-only upload is accepted with a fallback company name", () => {
+  const normalized = normalizeCompanyData([
+    { id: "R1", form: "Annual return", shareholders: 3 }
+  ]);
+
+  assert.equal(normalized.company, "Uploaded company");
+  assert.equal(normalized.filings.length, 1);
+  assert.equal(validateCompanyData(normalized), true);
 });
 
 test("upload validation rejects invalid dates, account values, and units", () => {

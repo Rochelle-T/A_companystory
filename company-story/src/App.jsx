@@ -6,6 +6,7 @@ import OverviewCards from "./components/OverviewCards";
 
 import { cleanFilings } from "./utils/cleanData";
 import { validateCompanyData } from "./utils/validateCompanyData";
+import { normalizeCompanyData } from "./utils/normalizeCompanyData";
 import { prepareFinancials } from "./utils/financials";
 import { generateStory } from "./utils/generateStory";
 import FinancialCharts from "./components/FinancialCharts";
@@ -18,10 +19,11 @@ import "./App.css";
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 // Process raw company data
 function processCompanyData(data) {
+  const normalizedData = normalizeCompanyData(data);
 
-  validateCompanyData(data);
+  validateCompanyData(normalizedData);
 
-  const cleanedData = cleanFilings(data.filings);
+  const cleanedData = cleanFilings(normalizedData.filings);
 
   const financials = prepareFinancials(cleanedData.accounts);
 
@@ -32,7 +34,7 @@ function processCompanyData(data) {
   );
 
   return {
-    company: data.company,
+    company: normalizedData.company,
     cleanedData,
     financials,
     story,
@@ -50,6 +52,7 @@ function App() {
   const [loading, setLoading] = useState(true);
 
   const [error, setError] = useState("");
+  const [importMessage, setImportMessage] = useState("");
   const [displayUnit, setDisplayUnit] = useState("rupees");
   const [sourceRequest, setSourceRequest] = useState(null);
   const sourceRequestSequence = useRef(0);
@@ -85,6 +88,7 @@ function App() {
       setDashboardData(processed);
       setIsCustomData(false);
       setSourceRequest(null);
+      setImportMessage("");
 
     } catch (err) {
 
@@ -115,6 +119,7 @@ function App() {
     if (!file) return;
 
     setError("");
+    setImportMessage("");
 
     try {
 
@@ -135,9 +140,12 @@ function App() {
       setDashboardData(processed);
       setIsCustomData(true);
       setSourceRequest(null);
+      setImportMessage(
+        `Imported ${processed.cleanedData.filings.length} unique filing records.`
+      );
 
     } catch (err) {
-
+      setImportMessage("");
       setError(
         err instanceof SyntaxError
           ? "Invalid JSON file. Please check its formatting."
@@ -202,6 +210,12 @@ function App() {
       {error && (
         <div className="error-message">
           {error}
+        </div>
+      )}
+
+      {importMessage && (
+        <div className="success-message" role="status" aria-live="polite">
+          {importMessage}
         </div>
       )}
 

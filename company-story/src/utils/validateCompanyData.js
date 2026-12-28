@@ -23,7 +23,10 @@ export function validateCompanyData(data) {
     throw new Error("Invalid JSON structure.");
   }
 
-  if (typeof data.company !== "string" || !data.company.trim()) {
+  if (
+    typeof data.company !== "string" ||
+    !data.company.trim()
+  ) {
     throw new Error("Company name is missing.");
   }
 
