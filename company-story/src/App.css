@@ -52,6 +52,7 @@ button, input, select { font: inherit; }
 
 .dashboard-header h1 {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: clamp(26px, 4vw, 38px);
   letter-spacing: -0.035em;
   line-height: 1.12;
@@ -319,13 +320,48 @@ button, input, select { font: inherit; }
 }
 
 .filing-id,
-.insight-source,
 .issue-source {
   display: block;
   margin-top: 8px;
   color: #758198;
   font-size: 11px;
   font-weight: 700;
+}
+
+.insight-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 11px;
+  color: #758198;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.insight-source,
+.filing-source-button {
+  border: 1px solid #d6e0f5;
+  border-radius: 999px;
+  background: #f4f7ff;
+  color: #3158c9;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.insight-source:hover,
+.filing-source-button:hover {
+  background: #e8efff;
+}
+
+.insight-source:focus-visible,
+.filing-source-button:focus-visible,
+.table-pagination button:focus-visible,
+.insights-details summary:focus-visible {
+  outline: 3px solid #8da7f2;
+  outline-offset: 2px;
 }
 
 .quality-summary {
@@ -456,6 +492,17 @@ button, input, select { font: inherit; }
   font-size: 12px;
 }
 
+.empty-state {
+  margin: 0;
+  border: 1px dashed #dbe3ef;
+  border-radius: 10px;
+  background: #fbfcfe;
+  color: #657188;
+  padding: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .insights-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -504,6 +551,143 @@ button, input, select { font: inherit; }
   line-height: 1.55;
 }
 
+.insights-details {
+  margin-top: 14px;
+  border-top: 1px solid #edf0f5;
+  padding-top: 12px;
+}
+
+.insights-details summary {
+  width: fit-content;
+  color: #3158c9;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.insights-details .insights-grid { margin-top: 14px; }
+
+.year-story {
+  display: grid;
+  gap: 12px;
+}
+
+.year-card {
+  min-width: 0;
+  border: 1px solid #e5eaf3;
+  border-radius: 12px;
+  padding: 16px;
+  background: #fbfcfe;
+}
+
+.year-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.year-card-heading h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.year-status {
+  border-radius: 999px;
+  padding: 5px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.year-status.reported {
+  background: #e8f6ef;
+  color: #237f57;
+}
+
+.year-status.missing {
+  background: #fff3d6;
+  color: #94610a;
+}
+
+.year-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.year-metrics > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  border-radius: 8px;
+  background: #fff;
+  padding: 10px;
+}
+
+.year-metrics .year-source {
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.year-metrics span {
+  color: #718096;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.year-metrics strong {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.metric-positive { color: #237f57; }
+.metric-negative { color: #a12b2b; }
+.year-missing-note,
+.year-no-events {
+  margin: 10px 0 0;
+  color: #718096;
+  font-size: 12px;
+}
+
+.year-events {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.year-event {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  border-top: 1px solid #edf0f5;
+  padding-top: 10px;
+}
+
+.year-event > div { min-width: 0; }
+.year-event h4 { margin: 0; font-size: 13px; }
+.year-event p {
+  margin: 4px 0;
+  color: #657188;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.year-event-date {
+  color: #7a8598;
+  font-size: 11px;
+}
+
+.filing-source-button { flex: 0 0 auto; }
+.undated-events { margin-top: 16px; }
+.undated-events h3 { margin: 0; font-size: 14px; }
+
 .filing-controls {
   display: flex;
   gap: 10px;
@@ -549,6 +733,53 @@ button, input, select { font: inherit; }
 .filing-table tbody tr:last-child td { border-bottom: 0; }
 .empty-table { text-align: center !important; color: #7a8598; }
 
+.filing-table tr:focus { outline: 2px solid #3158c9; outline-offset: -2px; }
+.filing-row-highlight { background: #fff8df; }
+
+.table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+  color: #657188;
+  font-size: 12px;
+}
+
+.table-pagination button {
+  min-height: 36px;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #3158c9;
+  padding: 7px 11px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.table-pagination button:disabled {
+  color: #9aa4b4;
+  cursor: not-allowed;
+}
+
+.remaining-issues { margin-top: 12px; }
+.remaining-issues summary {
+  width: fit-content;
+  color: #3158c9;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.year-events-details { margin-top: 10px; }
+.year-events-details summary {
+  width: fit-content;
+  color: #3158c9;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 750;
+}
+
 @media (max-width: 900px) {
   .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quality-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -568,4 +799,9 @@ button, input, select { font: inherit; }
   .financial-heading { align-items: flex-start; }
   .filing-controls { flex-direction: column; }
   .filing-controls select { min-width: 0; }
+  .year-card { padding: 13px 11px; }
+  .year-card-heading { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .year-event { gap: 8px; }
+  .filing-source-button { padding: 4px 6px; }
+  .table-pagination { justify-content: space-between; }
 }

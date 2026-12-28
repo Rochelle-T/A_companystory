@@ -44,6 +44,22 @@ function FinancialCharts({ yearlyData, displayUnit, onUnitChange }) {
     profit: item.profit ?? item.profit_inr ?? null
   }));
 
+  if (!yearlyData.some((item) => item.hasData)) {
+    return (
+      <section className="financial-section">
+        <div className="section-heading">
+          <div>
+            <h2>Financial performance</h2>
+            <p>Revenue and profit across financial years</p>
+          </div>
+        </div>
+        <p className="empty-state">
+          No account figures are available to chart. Reported values are never estimated.
+        </p>
+      </section>
+    );
+  }
+
   function renderTooltip({ active, payload, label }) {
     if (!active || !payload || payload.length === 0) return null;
 

@@ -1,9 +1,4 @@
 
-function formatYear(year) {
-  return year || "Unknown year";
-}
-
-
 // Generate financial insights
 function generateFinancialInsights(yearlyData) {
   const insights = [];
@@ -45,6 +40,14 @@ function generateFinancialInsights(yearlyData) {
       description: `The company reported a loss of ₹${Math.abs(first.profit_inr).toLocaleString("en-IN")} in FY ${first.financial_year}, compared with a profit of ₹${latest.profit_inr.toLocaleString("en-IN")} in FY ${latest.financial_year}.`,
       filingIds: [first.filing_id, latest.filing_id]
     });
+  } else if (first.profit_inr > 0 && latest.profit_inr < 0) {
+    insights.push({
+      category: "Profitability",
+      severity: "warning",
+      title: "Moved from profit to loss",
+      description: `The company moved from a profit in FY ${first.financial_year} to a loss in FY ${latest.financial_year}.`,
+      filingIds: [first.filing_id, latest.filing_id]
+    });
   }
 
   insights.push({
@@ -63,7 +66,7 @@ function generateFinancialInsights(yearlyData) {
     filingIds: [highestProfit.filing_id]
   });
 
-  let declineInsight = null;
+  const significantDeclines = [];
 
   for (let i = 1; i < available.length; i++) {
     const previous = available[i - 1];
@@ -77,47 +80,35 @@ function generateFinancialInsights(yearlyData) {
         previous.revenue_inr) * 100;
 
     if (change <= -50) {
-      declineInsight = {
+      const declineInsight = {
         category: "Revenue",
         severity: "warning",
         title: "Significant revenue decline",
         description: `Revenue fell by ${Math.abs(change).toFixed(1)}% in FY ${current.financial_year} compared with the previous year.`,
         filingIds: [previous.filing_id, current.filing_id]
       };
+      significantDeclines.push({ insight: declineInsight, index: i });
       insights.push(declineInsight);
-    }
-
-    if (change >= 50) {
-      insights.push({
-        category: "Revenue",
-        severity: "positive",
-        title: "Strong revenue increase",
-        description: `Revenue increased by ${change.toFixed(1)}% in FY ${current.financial_year} compared with the previous year.`,
-        filingIds: [previous.filing_id, current.filing_id]
-      });
     }
   }
 
-  if (declineInsight) {
-    const declineIndex = available.findIndex(
-      (item) => item.filing_id === declineInsight.filingIds[1]
-    );
-    const next = declineIndex >= 0 ? available[declineIndex + 1] : null;
-
+  significantDeclines.forEach(({ insight, index }) => {
+    const declinedYear = available[index];
+    const next = available[index + 1];
     if (
       next &&
-      next.year === available[declineIndex].year + 1 &&
-      next.revenue_inr > available[declineIndex].revenue_inr
+      next.year === declinedYear.year + 1 &&
+      next.revenue_inr > declinedYear.revenue_inr
     ) {
       insights.push({
         category: "Revenue",
         severity: "information",
-        title: "Revenue showed significant volatility",
-        description: `Revenue fell sharply in FY ${available[declineIndex].financial_year} before recovering in FY ${next.financial_year}. Both reported figures have been retained without adjustment.`,
-        filingIds: [declineInsight.filingIds[0], declineInsight.filingIds[1], next.filing_id]
+        title: "Revenue rebounded from a low base",
+        description: `After the ${Math.abs(((declinedYear.revenue_inr - available[index - 1].revenue_inr) / available[index - 1].revenue_inr) * 100).toFixed(1)}% decline in FY ${declinedYear.financial_year}, revenue rose ${(((next.revenue_inr - declinedYear.revenue_inr) / declinedYear.revenue_inr) * 100).toLocaleString("en-IN", { maximumFractionDigits: 1 })}% in FY ${next.financial_year} from that lower base. This describes the reported change, not its cause; both figures are retained unchanged.`,
+        filingIds: [insight.filingIds[0], insight.filingIds[1], next.filing_id]
       });
     }
-  }
+  });
 
   const lossYears = available.filter((item) => item.profit_inr < 0);
 
@@ -216,6 +207,7 @@ function generateTimeline(filings) {
         ...event,
         filing_id: filing.id,
         filed: filing.filed,
+        financial_year: filing.financial_year,
         originalFiled: filing.originalFiled
       });
     }

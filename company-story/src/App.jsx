@@ -1,10 +1,11 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import Header from "./components/Header";
 import OverviewCards from "./components/OverviewCards";
 
 import { cleanFilings } from "./utils/cleanData";
+import { validateCompanyData } from "./utils/validateCompanyData";
 import { prepareFinancials } from "./utils/financials";
 import { generateStory } from "./utils/generateStory";
 import FinancialCharts from "./components/FinancialCharts";
@@ -14,48 +15,7 @@ import FilingTable from "./components/FilingTable";
 import CompanyInsights from "./components/CompanyInsights";
 import "./App.css";
 
-
-// Check whether uploaded JSON has the expected structure
-function validateCompanyData(data) {
-
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error("Invalid JSON structure.");
-  }
-
-  if (
-    typeof data.company !== "string" ||
-    !data.company.trim()
-  ) {
-    throw new Error("Company name is missing.");
-  }
-
-  if (!Array.isArray(data.filings)) {
-    throw new Error("The JSON must contain a filings array.");
-  }
-
-  if (data.filings.length === 0) {
-    throw new Error("No filings were found in the uploaded file.");
-  }
-
-  const validFilings = data.filings.every(
-    (filing) =>
-      filing &&
-      typeof filing === "object" &&
-      !Array.isArray(filing) &&
-      typeof filing.id === "string" &&
-      typeof filing.form === "string"
-  );
-
-  if (!validFilings) {
-    throw new Error(
-      "Some filings are missing required fields such as ID or form type."
-    );
-  }
-
-  return true;
-}
-
-
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 // Process raw company data
 function processCompanyData(data) {
 
@@ -91,6 +51,17 @@ function App() {
 
   const [error, setError] = useState("");
   const [displayUnit, setDisplayUnit] = useState("rupees");
+  const [sourceRequest, setSourceRequest] = useState(null);
+  const sourceRequestSequence = useRef(0);
+
+  const handleSourceClick = useCallback((filingId) => {
+    sourceRequestSequence.current += 1;
+    setSourceRequest({ filingId, sequence: sourceRequestSequence.current });
+  }, []);
+
+  const handleSourceFocused = useCallback(() => {
+    setSourceRequest(null);
+  }, []);
 
 
   // Load default sample company
@@ -113,6 +84,7 @@ function App() {
 
       setDashboardData(processed);
       setIsCustomData(false);
+      setSourceRequest(null);
 
     } catch (err) {
 
@@ -150,6 +122,10 @@ function App() {
         throw new Error("Please upload a JSON file.");
       }
 
+      if (file.size > MAX_UPLOAD_BYTES) {
+        throw new Error("The file is larger than 10 MB. Please upload a smaller JSON file.");
+      }
+
       const text = await file.text();
 
       const data = JSON.parse(text);
@@ -158,13 +134,16 @@ function App() {
 
       setDashboardData(processed);
       setIsCustomData(true);
+      setSourceRequest(null);
 
     } catch (err) {
 
       setError(
         err instanceof SyntaxError
           ? "Invalid JSON file. Please check its formatting."
-          : err.message
+          : err instanceof Error
+            ? err.message
+            : "Could not process this file."
       );
 
     }
@@ -234,29 +213,31 @@ function App() {
       />
 
 
-      {/* More dashboard sections will be added here */}
+      <CompanyInsights
+        insights={story.financialInsights}
+        onSourceClick={handleSourceClick}
+      />
 
-      <div className="placeholder-section">
-        {/* <h2>Financial performance</h2>
-        <p>Revenue and profit charts will appear here.</p> */}
-        <FinancialCharts
+      <FinancialCharts
         yearlyData={financials.yearlyData}
         displayUnit={displayUnit}
         onUnitChange={setDisplayUnit}
-/>
-      </div>
+      />
 
-      <div className="placeholder-section">
-        {/* <h2>Company journey</h2>
-        <p>Important company milestones will appear here.</p> */}
-        <CompanyTimeline timeline={story.timeline} />
-      </div>
+      <CompanyTimeline
+        timeline={story.timeline}
+        yearlyData={financials.yearlyData}
+        displayUnit={displayUnit}
+        onSourceClick={handleSourceClick}
+      />
 
       <DataQualityReport cleanedData={cleanedData} />
 
-      <CompanyInsights insights={story.financialInsights} />
-
-      <FilingTable filings={cleanedData.filings} />
+      <FilingTable
+        filings={cleanedData.filings}
+        sourceRequest={sourceRequest}
+        onSourceFocused={handleSourceFocused}
+      />
 
     </main>
   );

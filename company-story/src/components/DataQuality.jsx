@@ -1,19 +1,48 @@
 
+function getStatus(severity) {
+  if (severity === "error") return "Needs review";
+  if (severity === "warning") return "Warning";
+  return "Handled";
+}
+
+function QualityIssue({ issue }) {
+  return (
+    <article className="issue-item">
+      <div className="issue-header">
+        <h4>{issue.title || issue.type}</h4>
+        <span className={`issue-status ${issue.severity}`}>
+          {getStatus(issue.severity)}
+        </span>
+      </div>
+
+      <p>{issue.description}</p>
+
+      {issue.filingIds?.length > 0 && (
+        <p className="issue-source">
+          Filing IDs: {issue.filingIds.join(", ")}
+        </p>
+      )}
+
+      <div className="issue-action">
+        <strong>How handled:</strong>
+        <p>{issue.action || "Flagged for review."}</p>
+      </div>
+    </article>
+  );
+}
+
 function DataQualityReport({ cleanedData }) {
   const issues = cleanedData.issues || [];
   const missingYears = cleanedData.missingFinancialYears || [];
   const filings = cleanedData.filings || [];
+  const issuePreviewLimit = 20;
+  const previewIssues = issues.slice(0, issuePreviewLimit);
+  const remainingIssues = issues.slice(issuePreviewLimit);
 
   const duplicateCount = issues.filter((issue) => issue.type === "duplicate").length;
   const errorCount = issues.filter((issue) => issue.severity === "error").length;
   const warningCount = issues.filter((issue) => issue.severity === "warning").length;
   const infoCount = issues.filter((issue) => issue.severity === "info").length;
-
-  function getStatus(severity) {
-    if (severity === "error") return "Needs review";
-    if (severity === "warning") return "Warning";
-    return "Handled";
-  }
 
   return (
     <section className="data-quality-section">
@@ -45,7 +74,7 @@ function DataQualityReport({ cleanedData }) {
         <h3>How we processed the data</h3>
         <ul>
           <li>Exact duplicate filings were identified and one copy retained.</li>
-          <li>Filing dates were converted into YYYY-MM-DD format.</li>
+          <li>Valid filing dates were normalized to YYYY-MM-DD; missing dates are flagged.</li>
           <li>Financial values were converted into INR for consistent calculations.</li>
           <li>Revised accounts were preferred over original filings.</li>
           <li>Missing financial years were left blank instead of estimated.</li>
@@ -71,29 +100,23 @@ function DataQualityReport({ cleanedData }) {
         {issues.length === 0 ? (
           <p>No data quality issues detected.</p>
         ) : (
-          issues.map((issue, index) => (
-            <article className="issue-item" key={index}>
-              <div className="issue-header">
-                <h4>{issue.title || issue.type}</h4>
-                <span className={`issue-status ${issue.severity}`}>
-                  {getStatus(issue.severity)}
-                </span>
-              </div>
-
-              <p>{issue.description}</p>
-
-              {issue.filingIds?.length > 0 && (
-                <p className="issue-source">
-                  Filing IDs: {issue.filingIds.join(", ")}
-                </p>
-              )}
-
-              <div className="issue-action">
-                <strong>How handled:</strong>
-                <p>{issue.action || "Flagged for review."}</p>
-              </div>
-            </article>
+          previewIssues.map((issue, index) => (
+            <QualityIssue issue={issue} key={`${issue.type}-${index}`} />
           ))
+        )}
+
+        {remainingIssues.length > 0 && (
+          <details className="remaining-issues">
+            <summary>
+              Show {remainingIssues.length} more data quality issues
+            </summary>
+            {remainingIssues.map((issue, index) => (
+              <QualityIssue
+                issue={issue}
+                key={`${issue.type}-${index + issuePreviewLimit}`}
+              />
+            ))}
+          </details>
         )}
       </div>
 

@@ -35,6 +35,10 @@ function normalizeDate(date) {
   return null;
 }
 
+export function isValidFilingDate(date) {
+  return typeof date === "string" && normalizeDate(date) !== null;
+}
+
 
 // Convert financial values into INR
 function convertToINR(value, unit) {
