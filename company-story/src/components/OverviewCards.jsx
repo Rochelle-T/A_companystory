@@ -1,34 +1,33 @@
+function formatCurrency(value, displayUnit) {
+  if (value === null || value === undefined) return "N/A";
 
-function formatCurrency(value) {
-  if (value === null || value === undefined) {
-    return "N/A";
-  }
+  const amount = displayUnit === "lakhs"
+    ? value / 100000
+    : value;
 
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0
-  }).format(value);
+  const formatted = new Intl.NumberFormat("en-IN", {
+    maximumFractionDigits: displayUnit === "lakhs" ? 2 : 0
+  }).format(amount);
+
+  return displayUnit === "lakhs"
+    ? `₹${formatted} lakh`
+    : `₹${formatted}`;
 }
 
-
-function OverviewCards({
-  financials,
-  incorporationDate
-}) {
+function OverviewCards({ financials, incorporationDate, displayUnit }) {
 
   const summary = financials?.summary;
 
   const cards = [
     {
       label: "Latest Revenue",
-      value: formatCurrency(summary?.latestRevenue),
+      value: formatCurrency(summary?.latestRevenue, displayUnit),
       description: summary?.latestYear || "No data available",
       className: "revenue-card"
     },
     {
       label: "Latest Profit",
-      value: formatCurrency(summary?.latestProfit),
+      value: formatCurrency(summary?.latestProfit, displayUnit),
       description: summary?.latestYear || "No data available",
       className: "profit-card"
     },

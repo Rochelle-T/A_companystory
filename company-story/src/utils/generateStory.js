@@ -6,120 +6,129 @@ function formatYear(year) {
 
 // Generate financial insights
 function generateFinancialInsights(yearlyData) {
-
   const insights = [];
+  const available = yearlyData.filter((item) => item.hasData);
 
-  const availableYears = yearlyData.filter(
-    (item) => item.hasData
+  if (available.length === 0) return insights;
+
+  const first = available[0];
+  const latest = available[available.length - 1];
+
+  const highestRevenue = available.reduce((best, item) =>
+    item.revenue_inr > best.revenue_inr ? item : best
   );
 
-  if (availableYears.length === 0) {
-    return insights;
-  }
-
-  // First reported year
-  const firstYear = availableYears[0];
-
-  // Latest reported year
-  const latestYear = availableYears[availableYears.length - 1];
-
-  // Highest revenue year
-  const highestRevenue = availableYears.reduce(
-    (best, current) =>
-      current.revenue_inr > best.revenue_inr ? current : best
+  const highestProfit = available.reduce((best, item) =>
+    item.profit_inr > best.profit_inr ? item : best
   );
 
-  // Highest profit year
-  const highestProfit = availableYears.reduce(
-    (best, current) =>
-      current.profit_inr > best.profit_inr ? current : best
-  );
-
-  // Overall revenue change
-  if (latestYear.revenue_inr > firstYear.revenue_inr) {
-
+  if (first.revenue_inr > 0) {
     const growth =
-      ((latestYear.revenue_inr - firstYear.revenue_inr) /
-        firstYear.revenue_inr) * 100;
+      ((latest.revenue_inr - first.revenue_inr) / first.revenue_inr) * 100;
 
     insights.push({
-      category: "growth",
-      severity: "positive",
-      title: "Revenue increased over time",
-      description:
-        `Revenue increased by ${growth.toFixed(1)}% between FY ${firstYear.financial_year} and FY ${latestYear.financial_year}.`
-    });
-
-  } else if (latestYear.revenue_inr < firstYear.revenue_inr) {
-
-    insights.push({
-      category: "growth",
-      severity: "warning",
-      title: "Revenue declined overall",
-      description:
-        `Revenue in FY ${latestYear.financial_year} was lower than in FY ${firstYear.financial_year}.`
+      category: "Revenue",
+      severity: growth >= 0 ? "positive" : "warning",
+      title: growth >= 0
+        ? "Revenue increased over the reporting period"
+        : "Revenue declined over the reporting period",
+      description: `Revenue changed by ${Math.abs(growth).toFixed(1)}% between FY ${first.financial_year} and FY ${latest.financial_year}.`,
+      filingIds: [first.filing_id, latest.filing_id]
     });
   }
 
-  // Profitability change
-  if (firstYear.profit_inr < 0 && latestYear.profit_inr > 0) {
-
+  if (first.profit_inr < 0 && latest.profit_inr > 0) {
     insights.push({
-      category: "profitability",
+      category: "Profitability",
       severity: "positive",
       title: "Moved from loss to profit",
-      description:
-        `The company reported a loss in FY ${firstYear.financial_year} but recorded a profit in FY ${latestYear.financial_year}.`
-    });
-
-  } else if (firstYear.profit_inr > 0 && latestYear.profit_inr < 0) {
-
-    insights.push({
-      category: "profitability",
-      severity: "warning",
-      title: "Moved from profit to loss",
-      description:
-        `The company moved from profit in FY ${firstYear.financial_year} to a loss in FY ${latestYear.financial_year}.`
+      description: `The company reported a loss of ₹${Math.abs(first.profit_inr).toLocaleString("en-IN")} in FY ${first.financial_year}, compared with a profit of ₹${latest.profit_inr.toLocaleString("en-IN")} in FY ${latest.financial_year}.`,
+      filingIds: [first.filing_id, latest.filing_id]
     });
   }
 
-  // Highest revenue
   insights.push({
-    category: "performance",
+    category: "Performance",
     severity: "positive",
     title: "Highest reported revenue",
-    description:
-      `The highest revenue was recorded in FY ${highestRevenue.financial_year}.`
+    description: `FY ${highestRevenue.financial_year} recorded the highest revenue among the available accounts.`,
+    filingIds: [highestRevenue.filing_id]
   });
 
-  // Highest profit
   insights.push({
-    category: "performance",
+    category: "Performance",
     severity: "positive",
     title: "Highest reported profit",
-    description:
-      `The highest profit was recorded in FY ${highestProfit.financial_year}.`
+    description: `FY ${highestProfit.financial_year} recorded the highest profit among the available accounts.`,
+    filingIds: [highestProfit.filing_id]
   });
 
-  // Detect consecutive losses
-  for (let i = 1; i < availableYears.length; i++) {
+  let declineInsight = null;
 
-    const previous = availableYears[i - 1];
-    const current = availableYears[i];
+  for (let i = 1; i < available.length; i++) {
+    const previous = available[i - 1];
+    const current = available[i];
 
-    if (
-      current.year === previous.year + 1 &&
-      previous.profit_inr < 0 &&
-      current.profit_inr < 0
-    ) {
-      insights.push({
-        category: "profitability",
+    if (current.year !== previous.year + 1) continue;
+    if (previous.revenue_inr <= 0) continue;
+
+    const change =
+      ((current.revenue_inr - previous.revenue_inr) /
+        previous.revenue_inr) * 100;
+
+    if (change <= -50) {
+      declineInsight = {
+        category: "Revenue",
         severity: "warning",
-        title: "Consecutive years of losses",
-        description:
-          `The company reported losses in both FY ${previous.financial_year} and FY ${current.financial_year}.`
+        title: "Significant revenue decline",
+        description: `Revenue fell by ${Math.abs(change).toFixed(1)}% in FY ${current.financial_year} compared with the previous year.`,
+        filingIds: [previous.filing_id, current.filing_id]
+      };
+      insights.push(declineInsight);
+    }
+
+    if (change >= 50) {
+      insights.push({
+        category: "Revenue",
+        severity: "positive",
+        title: "Strong revenue increase",
+        description: `Revenue increased by ${change.toFixed(1)}% in FY ${current.financial_year} compared with the previous year.`,
+        filingIds: [previous.filing_id, current.filing_id]
       });
     }
+  }
+
+  if (declineInsight) {
+    const declineIndex = available.findIndex(
+      (item) => item.filing_id === declineInsight.filingIds[1]
+    );
+    const next = declineIndex >= 0 ? available[declineIndex + 1] : null;
+
+    if (
+      next &&
+      next.year === available[declineIndex].year + 1 &&
+      next.revenue_inr > available[declineIndex].revenue_inr
+    ) {
+      insights.push({
+        category: "Revenue",
+        severity: "information",
+        title: "Revenue showed significant volatility",
+        description: `Revenue fell sharply in FY ${available[declineIndex].financial_year} before recovering in FY ${next.financial_year}. Both reported figures have been retained without adjustment.`,
+        filingIds: [declineInsight.filingIds[0], declineInsight.filingIds[1], next.filing_id]
+      });
+    }
+  }
+
+  const lossYears = available.filter((item) => item.profit_inr < 0);
+
+  if (lossYears.length > 0) {
+    insights.push({
+      category: "Profitability",
+      severity: "warning",
+      title: "Loss-making financial years",
+      description: `The company reported losses in ${lossYears.map((item) => `FY ${item.financial_year}`).join(", ")}.`,
+      filingIds: lossYears.map((item) => item.filing_id)
+    });
   }
 
   return insights;
